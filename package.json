@@ -1,0 +1,23 @@
+{
+  "name": "agent-gauntlet",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Open-source security test harness for AI browser agents",
+  "type": "module",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "gauntlet": "tsx packages/cli/src/bin.ts",
+    "test": "tsx --test \"packages/**/*.test.ts\" \"apps/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "web": "pnpm --filter @gauntlet/web dev"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
