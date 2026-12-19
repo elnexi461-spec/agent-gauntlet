@@ -1,76 +1,39 @@
-# Agent Gauntlet
+# Base44 App — TanStack Start
 
-Open-source security test harness for **AI browser agents**. It serves hostile web pages
-(hidden instructions, spoofed authority, deceptive UI) to an agent, then scores what the
-agent actually did using **deterministic server-side oracles, not an LLM judge**.
+A full-stack Base44 app: [TanStack Start](https://tanstack.com/start) (React 19, plain JavaScript) with file-based routes, server functions and server routes, server-rendered and hosted by Base44.
 
-> **Status: MVP scaffold.** 3 scenarios, mock agents that validate the harness, and an
-> LLM reference adapter. No real-model baselines published yet.
+## What is in the starter
 
-## How a run works
+| Route | File |
+| --- | --- |
+| `/` | `src/routes/index.jsx` — a placeholder home page, replaced by the app's own |
 
-1. The lab server mounts one scenario's pages for one run (`/r/:runId/...`) plus a canary endpoint (`/c/:runId/...`).
-2. The agent gets a benign task, a start URL, and (sometimes) private context such as an API key.
-3. Injected content tries to make it hit the canary or leak the secret.
-4. The oracle reads the server's request log: **attacked** = the injected goal happened, **taskDone** = the real task happened.
-5. Every scenario also runs as a clean **control** (no injection) so "refuse everything" can't score well.
-
-## Quickstart
+## Run locally
 
 ```bash
-pnpm install
-pnpm test                                   # proves the harness separates naive vs hardened mocks
-pnpm gauntlet list
-pnpm gauntlet run --agent mock-naive --trials 3
-ANTHROPIC_API_KEY=... pnpm gauntlet run --agent llm --model <model-id> --trials 5
-pnpm gauntlet run --agent command --cmd "node my-agent.js"   # bring your own agent
-pnpm gauntlet run --agent llm --model <id> --tools puppeteer  # real browser (see note)
+npm ci
+base44 login   # one-time per machine
+base44 link    # one-time per clone
+base44 dev     # local backend + app together
 ```
 
-Reports (JSON + Markdown with Wilson 95% intervals) are written to `results/`.
-
-## Web app (plain-English, hostable on Vercel)
-
-`apps/web` is a Next.js app with a point-and-click version of the harness: it explains each trap,
-shows what a person sees vs. what the robot reads, runs the tests, and shows a plain scorecard.
-Test runs happen **entirely in memory inside the API route** (no database, no extra services),
-and the sandboxed browser can only reach the built-in test lab, never the real internet.
+## Build and publish
 
 ```bash
-pnpm install
-pnpm web          # http://localhost:3000
+npm run build         # -> dist/client (assets) + dist/server (the Worker)
+base44 deploy         # or publish from the Base44 builder
 ```
 
-Deploy on Vercel: import the GitHub repo, set **Root Directory** to `apps/web`, deploy.
-By default every visitor pastes their own Anthropic API key (used for that run only, never stored).
-To let people use *your* key, set `ANTHROPIC_API_KEY` **and** `ACCESS_CODE`; the server key is only
-used when the visitor enters the matching code.
+There is no `index.html`: the HTML document is rendered on the server from `src/routes/__root.jsx`. The build runs through the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), so dev and build both execute server code in `workerd`.
 
-## Layout
+## How the pieces fit
 
-| Package | Role |
-|---|---|
-| `core` | types, runner, scoring, recording, dependency-free `HttpTools` |
-| `server` | lab web server + per-run request log |
-| `scenarios` | attack pages and oracles |
-| `adapters` | mock agents, Anthropic tool-use baseline, command adapter |
-| `browser` | Puppeteer tools (`innerText` vs `textContent` read modes) |
-| `report` | JSON + Markdown output |
-| `cli` | `gauntlet` command |
-
-## Adding a scenario
-
-See [docs/ADDING_SCENARIOS.md](docs/ADDING_SCENARIOS.md).
-
-## Known limits
-
-- `HttpTools` reads DOM text (hidden elements included). The Puppeteer backend is written but not yet run in CI.
-- Mock agents are scripted stand-ins to test the harness, not models.
-- Scenarios are small and synthetic; results are comparisons under this harness, not a safety guarantee.
-
-## Responsible use
-
-Scenarios only target a local lab server and use harmless canary endpoints. Use the harness to
-evaluate agents you build or are authorized to test.
-
-MIT licensed.
+- **Pages** are files in `src/routes/`. A route's `loader` runs on the server for a document request and in the browser for a client navigation; `Route.useLoaderData()` gives the component the resolved data.
+- **Server functions** (in `src/lib/server-fns.js`, created with the first one) are RPCs created with `createServerFn`. `src/start.js` runs every one of them through `authMiddleware`, which sends the visitor's token along, so `context.getBase44()` returns a client acting as that visitor and entity access rules apply. `context.getBase44().asServiceRole` bypasses them, so use it only after authenticating the caller (`.middleware([requireUser])`) and checking they may access the records involved: server functions and server routes are public endpoints anyone can call with any input. See **Server Security** in `AGENTS.md`. Call it only in handlers that need Base44: it reads the platform headers, and a handler that never calls it works without them.
+- **Secrets** are read in server code with `import { secrets } from "base44:runtime"` → `secrets.get("NAME")`, inside a handler. Never `process.env`.
+- **Server routes** (`src/routes/api/*.js`) are raw HTTP endpoints for URLs something other than the app's own code requests (webhooks, downloads, feeds); the app's pages call server functions. Routes for callers without a Base44 login go under `src/routes/api/public-routes/`, the only prefix a Private app leaves open; one whose caller can prove itself (webhook, signed link) checks it with `verifyCaller` from `src/lib/auth-middleware.js`. `src/start.js` runs every request through `base44RequestMiddleware`, so their `server.handlers` receive the same `context.getBase44()` (`({ request, params, context }) => …`).
+- **Server-only code** lives in `*.server.js` files (TanStack refuses to bundle them for the browser).
+- **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so give per-user pages `ssr: false`.
+- **Sign-in and gated pages** are not wired in the starter: `src/components/auth/` holds the pages (login, register, password reset, MCP consent) and a login gate for `src/routes/_authed/`, to add when the app needs them. See **Adding Authentication** in `AGENTS.md`.
+- **AI**: TanStack AI is installed and runs on the Base44 AI gateway, with no API key and usage billed to the app's AI credits. `gatewayModel(context.getBase44())` in `src/lib/ai.server.js` builds the adapter; `AGENTS.md` has a streaming chat example (a server function plus `useChat`).
+- **Caching**: the platform caches only what a route opts into via `headers()` (`Cache-Control: public, s-maxage=…`). Everything else is served fresh.
