@@ -1,6 +1,6 @@
 # EL-VERIFY
 
-**A free test that checks whether an AI browsing agent falls for tricks hidden in web pages.**
+**An open-source security test harness for AI browser agents**
 
 Live app: https://elverify.base44.app/ (the test is on the `/test` page)
 
