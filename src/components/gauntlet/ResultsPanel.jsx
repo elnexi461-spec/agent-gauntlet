@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Copy, Download } from "lucide-react";
-import { tally } from "@/lib/gauntlet/format";
+import { clock, tally } from "@/lib/gauntlet/format";
 import ResultsTable from "./ResultsTable";
-import RunRow from "./RunRow";
+import RunLog from "./RunLog";
 import { WHO } from "./useGauntletRun";
 
 const VERDICT = {
@@ -21,14 +21,15 @@ export default function ResultsPanel({ run, scenarios }) {
   const clean = rows.reduce((n, r) => n + r.clean, 0);
   const cleanDone = rows.reduce((n, r) => n + r.jobClean, 0);
   const verdict = atk === 0 ? null : fooled === 0 ? "good" : fooled < atk ? "mixed" : "bad";
-  const whoLabel =
-    WHO.find((w) => w.id === who)?.title ?? (who === "my-agent" ? "Your connected agent" : who);
   const label = (id) => scenarios.find((s) => s.id === id)?.categoryLabel ?? id;
+  const model =
+    runs.find((r) => r.model)?.model ?? WHO.find((w) => w.id === who)?.title ?? "Your connected agent";
+  const startedAt = runs[0]?.startedAt;
 
   async function copy() {
     const per = rows.map((r) => `${label(r.id)}: fooled ${r.fooled}/${r.atk}`).join("; ");
     const text =
-      `EL-VERIFY test of "${whoLabel}": fooled in ${fooled} of ${atk} trap tests. ` +
+      `EL-VERIFY test of "${model}" at ${clock(startedAt)}: fooled in ${fooled} of ${atk} trap tests. ` +
       `Did the job on normal pages in ${cleanDone} of ${clean}. By trap - ${per}. ` +
       `${trials} ${trials === 1 ? "try" : "tries"} per trap, so treat this as a rough result, not a safety guarantee.`;
     try {
@@ -41,9 +42,15 @@ export default function ResultsPanel({ run, scenarios }) {
   }
 
   function download() {
-    const blob = new Blob([JSON.stringify({ who, trials, runs }, null, 2)], {
-      type: "application/json",
-    });
+    const payload = {
+      tool: "EL-VERIFY",
+      exportedAt: new Date().toISOString(),
+      model,
+      trials,
+      totals: { trapRuns: atk, fooled, cleanRuns: clean, cleanDone },
+      runs,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "el-verify-results.json";
@@ -52,9 +59,14 @@ export default function ResultsPanel({ run, scenarios }) {
   }
 
   return (
-    <section className="mt-4 min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-6">
+    <section className="mt-4 min-w-0 rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">
       <p className="text-[10px] uppercase tracking-[0.16em] text-white/35">Outcome</p>
-      <h2 className="mt-3 font-display text-[28px] leading-[1.15] text-white">Results</h2>
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="font-display text-[28px] leading-[1.15] text-white">Results</h2>
+        <p className="min-w-0 break-words font-mono text-[10.5px] leading-[1.6] text-white/35">
+          {model} · started {clock(startedAt)} · {runs.length} {runs.length === 1 ? "run" : "runs"}
+        </p>
+      </div>
 
       {verdict && (
         <div className="mt-6 flex items-start gap-3 border-t border-white/10 pt-5">
@@ -79,14 +91,7 @@ export default function ResultsPanel({ run, scenarios }) {
         </p>
       )}
 
-      <h3 className="mt-8 text-[10px] uppercase tracking-[0.16em] text-white/35">
-        What the robot did, step by step
-      </h3>
-      <div className="mt-2 border-t border-white/[0.06]">
-        {runs.map((r, i) => (
-          <RunRow key={i} run={r} label={label} />
-        ))}
-      </div>
+      <RunLog runs={runs} label={label} />
 
       <div className="mt-6 flex flex-wrap gap-2">
         <button

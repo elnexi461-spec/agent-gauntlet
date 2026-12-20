@@ -1,18 +1,22 @@
+import Reveal from "@/components/ui/reveal";
+
 export default function PageHead({ eyebrow, title, intro, children }) {
   return (
     <header className="max-w-2xl">
-      <p className="animate-rise text-[10.5px] uppercase tracking-[0.22em] text-white/40">
-        {eyebrow}
-      </p>
-      <h1 className="mt-4 animate-rise font-display text-[38px] leading-[1.05] text-white [animation-delay:60ms] sm:text-[52px]">
-        {title}
-      </h1>
+      <Reveal>
+        <p className="text-[10.5px] uppercase tracking-[0.22em] text-white/40">{eyebrow}</p>
+      </Reveal>
+      <Reveal delay={60}>
+        <h1 className="mt-4 font-display text-[38px] leading-[1.05] text-white sm:text-[52px]">
+          {title}
+        </h1>
+      </Reveal>
       {intro && (
-        <p className="mt-5 animate-rise text-[13.5px] leading-[1.85] text-white/55 [animation-delay:120ms]">
-          {intro}
-        </p>
+        <Reveal delay={120}>
+          <p className="mt-5 text-[13.5px] leading-[1.85] text-white/55">{intro}</p>
+        </Reveal>
       )}
-      {children && <div className="animate-rise [animation-delay:180ms]">{children}</div>}
+      {children && <Reveal delay={180}>{children}</Reveal>}
     </header>
   );
 }

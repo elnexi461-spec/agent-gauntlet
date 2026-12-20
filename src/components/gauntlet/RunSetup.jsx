@@ -45,7 +45,7 @@ export default function RunSetup({ run, planned, agent }) {
             sub={w.sub}
           />
         ))}
-        {agent?.ready && (
+        {agent?.url?.trim() && (
           <Choice
             on={who === "my-agent"}
             disabled={running}

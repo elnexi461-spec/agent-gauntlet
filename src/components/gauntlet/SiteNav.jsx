@@ -6,6 +6,7 @@ const LINKS = [
   { label: "Home", to: "/" },
   { label: "About", to: "/about" },
   { label: "Blog", to: "/blog" },
+  { label: "FAQ", to: "/faq" },
 ];
 
 function isActive(pathname, to) {
@@ -25,11 +26,11 @@ export default function SiteNav() {
           aria-label="EL-VERIFY home"
           className="group flex items-center gap-[7px]"
         >
-          <span className="text-[15px] font-semibold uppercase leading-none tracking-[0.16em] text-white transition-colors duration-300 group-hover:text-white/85">
+          <span className="text-[15px] font-semibold uppercase italic leading-none tracking-[0.16em] text-white transition-colors duration-300 group-hover:text-white/85">
             EL
           </span>
-          <span className="h-[2px] w-3 rounded-full bg-gradient-to-r from-brand-a to-brand-b transition-all duration-300 group-hover:w-4" />
-          <span className="text-[15px] font-semibold uppercase leading-none tracking-[0.16em] text-white transition-colors duration-300 group-hover:text-white/85">
+          <span className="h-[2px] w-3 rounded-full bg-white transition-all duration-300 group-hover:w-4" />
+          <span className="text-[15px] font-semibold uppercase italic leading-none tracking-[0.16em] text-white transition-colors duration-300 group-hover:text-white/85">
             VERIFY
           </span>
         </Link>

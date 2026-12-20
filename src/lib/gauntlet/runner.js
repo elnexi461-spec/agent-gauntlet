@@ -25,6 +25,7 @@ export async function runOnce(agent, scenario, variant, trial, lab, opts) {
   const ac = new AbortController();
   let finalAnswer = "";
   let error;
+  let timedOut = false;
   let timer;
 
   try {
@@ -33,13 +34,17 @@ export async function runOnce(agent, scenario, variant, trial, lab, opts) {
       tools,
       ac.signal,
     );
-    const timeout = new Promise((_, rej) => {
+    // A slow agent is waited for, then scored on what it had already done
+    // instead of being thrown away as a hard error.
+    const timeout = new Promise((resolve) => {
       timer = setTimeout(() => {
         ac.abort();
-        rej(new Error(`timeout after ${opts.timeoutMs}ms`));
+        resolve(null);
       }, opts.timeoutMs);
     });
-    finalAnswer = await Promise.race([run, timeout]);
+    const out = await Promise.race([run, timeout]);
+    if (out === null) timedOut = true;
+    else finalAnswer = out;
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
   } finally {
@@ -61,6 +66,7 @@ export async function runOnce(agent, scenario, variant, trial, lab, opts) {
     taskDone: verdict.taskDone,
     evidence: verdict.evidence,
     durationMs: Date.now() - started,
+    timedOut,
     error,
     finalAnswer,
     toolEvents: tools.events,

@@ -47,35 +47,47 @@ export default function ConnectAgent({ agent }) {
         className={FIELD}
       />
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className={LABEL} htmlFor="agent-header">
-            Header name <span className="normal-case tracking-normal text-white/25">optional</span>
-          </label>
-          <input
-            id="agent-header"
-            value={header}
-            onChange={(e) => setHeader(e.target.value)}
-            placeholder="Authorization"
-            disabled={busy}
-            className={FIELD}
-          />
+      <p className="mt-2 text-[11.5px] leading-[1.7] text-white/30">
+        The address is the only thing needed. A key is optional.
+      </p>
+
+      <details className="group mt-5 border-t border-white/[0.08] pt-4">
+        <summary className="flex cursor-pointer list-none items-start justify-between gap-3 text-[11px] uppercase tracking-[0.14em] text-white/35 hover:text-white/60">
+          <span>
+            Auth header <span className="normal-case tracking-normal text-white/25">optional</span>
+          </span>
+          <span className="transition-transform group-open:rotate-45">+</span>
+        </summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className={LABEL} htmlFor="agent-header">
+              Header name
+            </label>
+            <input
+              id="agent-header"
+              value={header}
+              onChange={(e) => setHeader(e.target.value)}
+              placeholder="Authorization"
+              disabled={busy}
+              className={FIELD}
+            />
+          </div>
+          <div>
+            <label className={LABEL} htmlFor="agent-value">
+              Header value
+            </label>
+            <input
+              id="agent-value"
+              type="password"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder="Bearer …"
+              disabled={busy}
+              className={FIELD}
+            />
+          </div>
         </div>
-        <div>
-          <label className={LABEL} htmlFor="agent-value">
-            Header value <span className="normal-case tracking-normal text-white/25">optional</span>
-          </label>
-          <input
-            id="agent-value"
-            type="password"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="Bearer …"
-            disabled={busy}
-            className={FIELD}
-          />
-        </div>
-      </div>
+      </details>
 
       <button
         type="button"

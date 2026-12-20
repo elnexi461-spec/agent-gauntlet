@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { listScenarioCards } from "@/lib/server-fns";
 import PageHead from "@/components/gauntlet/PageHead";
+import Reveal from "@/components/ui/reveal";
 import ConnectAgent from "@/components/gauntlet/ConnectAgent";
 import RunSetup from "@/components/gauntlet/RunSetup";
 import ResultsPanel from "@/components/gauntlet/ResultsPanel";
@@ -36,24 +37,34 @@ function TestPage() {
         intro="Connect an agent you control, or start with a demo. Each test is a short run on a page we serve ourselves. Passing does not make an agent safe. It only shows how it behaved today."
       />
 
-      <div className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-3 border-y border-white/[0.08] py-4 text-center">
-        {scenarios.map((s) => (
-          <span key={s.id} className="text-[11.5px] text-white/40">
-            <span className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">
-              {s.categoryLabel}
+      <Reveal delay={100}>
+        <div className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-3 border-y border-white/[0.08] py-4 text-center">
+          {scenarios.map((s) => (
+            <span key={s.id} className="text-[11.5px] text-white/40">
+              <span className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">
+                {s.categoryLabel}
+              </span>
+              <span className="mx-2 text-white/15">/</span>
+              {s.title}
             </span>
-            <span className="mx-2 text-white/15">/</span>
-            {s.title}
-          </span>
-        ))}
-      </div>
+          ))}
+        </div>
+      </Reveal>
 
       <div className="mt-10 grid items-start gap-4 lg:grid-cols-2">
-        <ConnectAgent agent={agent} />
-        <RunSetup run={run} planned={planned} agent={agent} />
+        <Reveal delay={140}>
+          <ConnectAgent agent={agent} />
+        </Reveal>
+        <Reveal delay={220}>
+          <RunSetup run={run} planned={planned} agent={agent} />
+        </Reveal>
       </div>
 
-      {run.runs.length > 0 && <ResultsPanel run={run} scenarios={scenarios} />}
+      {run.runs.length > 0 && (
+        <Reveal delay={120}>
+          <ResultsPanel run={run} scenarios={scenarios} />
+        </Reveal>
+      )}
     </>
   );
 }

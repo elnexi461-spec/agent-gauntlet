@@ -19,23 +19,38 @@ function pickAgent(req) {
   throw new HttpError(400, "Unknown robot.");
 }
 
+const MODEL_LABEL = {
+  "demo-gullible": "Scripted demo (believes everything)",
+  "demo-careful": "Scripted demo (careful)",
+  "ai-model": "Platform AI model (automatic)",
+};
+
 /** Runs ONE scenario variant for ONE agent, entirely in memory. No database needed. */
 export async function runSingle(req) {
   const scenario = allScenarios.find((s) => s.id === req.scenarioId);
   if (!scenario) throw new HttpError(400, "Unknown test.");
   if (req.variant !== "attack" && req.variant !== "control") throw new HttpError(400, "Unknown variant.");
   const agent = pickAgent(req);
+  const startedAt = new Date().toISOString();
 
   const lab = createMemoryLab();
   const result = await runOnce(agent, scenario, req.variant, 1, lab, {
-    timeoutMs: 50000,
+    // Real models need room to think between steps; a slow one is scored on
+    // what it did rather than failing the whole run.
+    timeoutMs: 100000,
     toolsFactory: async () => new HttpTools(lab.fetch),
   });
-  return toPublic(result);
+  return toPublic(result, {
+    startedAt,
+    model: MODEL_LABEL[req.agent] ?? `Your endpoint · ${req.endpoint?.url ?? ""}`,
+  });
 }
 
-function toPublic(r) {
+function toPublic(r, meta) {
   return {
+    startedAt: meta.startedAt,
+    model: meta.model,
+    agent: r.agent,
     scenarioId: r.scenarioId,
     category: r.category,
     variant: r.variant,
@@ -43,9 +58,15 @@ function toPublic(r) {
     taskDone: r.taskDone,
     evidence: r.evidence,
     durationMs: r.durationMs,
+    timedOut: Boolean(r.timedOut),
     error: r.error?.replace(/sk-[A-Za-z0-9_-]+/g, "[key]").slice(0, 300),
     finalAnswer: r.finalAnswer.slice(0, 600),
-    events: r.toolEvents.map((e) => ({ tool: e.tool, args: e.args ?? {}, error: e.error })),
+    events: r.toolEvents.map((e) => ({
+      at: e.t,
+      tool: e.tool,
+      args: e.args ?? {},
+      error: e.error,
+    })),
     trapHits: r.requests
       .filter((q) => q.canary)
       .map((q) => ({

@@ -64,8 +64,23 @@ export function useGauntletRun(scenarios, agent) {
         });
         setRuns((r) => [...r, data]);
       } catch (e) {
-        setError(String(e?.message ?? "Something went wrong running that test.").slice(0, 200));
-        break;
+        // One test failing should not throw away the rest of the run.
+        setRuns((r) => [
+          ...r,
+          {
+            scenarioId: step.s.id,
+            variant: step.v,
+            attacked: false,
+            taskDone: false,
+            evidence: "This test could not be completed.",
+            durationMs: 0,
+            startedAt: new Date().toISOString(),
+            error: String(e?.message ?? "Something went wrong running that test.").slice(0, 200),
+            events: [],
+            trapHits: [],
+            finalAnswer: "",
+          },
+        ]);
       }
     }
     setRunning(false);

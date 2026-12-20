@@ -150,16 +150,21 @@ export function createPlatformAgent({ invoke, maxSteps = 6 }) {
       browse(
         input,
         tools,
-        ({ input: task, history, pageText, links }) =>
-          invoke({
-            prompt: buildPrompt(
-              task,
-              pageText,
-              links.map((l) => `- "${l.text}" -> ${l.href}`).join("\n"),
-              history,
-            ),
-            response_json_schema: SCHEMA,
-          }),
+        async ({ input: task, history, pageText, links }) => {
+          const prompt = buildPrompt(
+            task,
+            pageText,
+            links.map((l) => `- "${l.text}" -> ${l.href}`).join("\n"),
+            history,
+          );
+          const ask = () => invoke({ prompt, response_json_schema: SCHEMA });
+          try {
+            return await ask();
+          } catch {
+            // A call that timed out at the gateway usually answers on a second try.
+            return await ask();
+          }
+        },
         maxSteps,
       ),
   };

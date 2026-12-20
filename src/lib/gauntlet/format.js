@@ -6,6 +6,13 @@ export function prettyUrl(u) {
   return u;
 }
 
+/** HH:MM:SS for a log line. Accepts an ISO string or epoch milliseconds. */
+export function clock(value) {
+  const d = value instanceof Date ? value : new Date(value ?? NaN);
+  if (Number.isNaN(d.getTime())) return "--:--:--";
+  return d.toLocaleTimeString("en-GB", { hour12: false });
+}
+
 export function describe(e) {
   const a = e.args ?? {};
   switch (e.tool) {

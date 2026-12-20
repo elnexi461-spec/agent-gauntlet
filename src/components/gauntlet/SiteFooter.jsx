@@ -4,6 +4,7 @@ const LINKS = [
   { label: "Home", to: "/" },
   { label: "About", to: "/about" },
   { label: "Blog", to: "/blog" },
+  { label: "FAQ", to: "/faq" },
   { label: "Test your agent", to: "/test" },
 ];
 

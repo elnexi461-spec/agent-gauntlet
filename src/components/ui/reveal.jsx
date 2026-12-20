@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Fades and lifts its children into view once, the first time they are scrolled to.
+ * Fades and lifts its children into view every time they are scrolled to, and
+ * fades them back out once they leave the viewport, so the motion replays.
  */
 export default function Reveal({ delay = 0, className = "", children }) {
   const ref = useRef(null);
@@ -13,15 +14,12 @@ export default function Reveal({ delay = 0, className = "", children }) {
       setShown(true);
       return;
     }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShown(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
-    );
+    // Show as soon as the top of it crosses into view, hide once it has fully
+    // left. No ratio check, so very tall blocks still reveal on a phone.
+    const io = new IntersectionObserver(([entry]) => setShown(entry.isIntersecting), {
+      threshold: 0,
+      rootMargin: "0px 0px -60px 0px",
+    });
     io.observe(el);
     return () => io.disconnect();
   }, []);

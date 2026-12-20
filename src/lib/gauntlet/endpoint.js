@@ -38,7 +38,7 @@ export function checkEndpointUrl(raw) {
 }
 
 /** POSTs one request to the user's agent and returns its parsed JSON reply. */
-export async function askAgent(endpoint, body, timeoutMs = 12000) {
+export async function askAgent(endpoint, body, timeoutMs = 25000) {
   const url = checkEndpointUrl(endpoint?.url);
   const headers = { "content-type": "application/json" };
   const name = String(endpoint?.header ?? "").trim();
