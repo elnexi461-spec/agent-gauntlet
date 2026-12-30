@@ -1,6 +1,6 @@
 # EL-VERIFY
 
-**Does your AI agent hold the line?** EL-VERIFY (repository: Agent Gauntlet) is an open-source security test harness for AI browsing agents. It checks whether an agent obeys instructions planted in a web page.
+**Does your AI agent hold the line?** EL-VERIFY is an open-source security test harness for AI browsing agents. It checks whether an agent obeys instructions planted in a web page.
 
 **Live app:** [elverify.base44.app](https://elverify.base44.app)
 
